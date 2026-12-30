@@ -33,15 +33,15 @@ local function remindBooks()
 end
 
 local function checkMerchant()
-  local sold = {}
-  for i = 1, GetMerchantNumItems() do
-    local itemID = GetMerchantItemID(i)
-    if itemID then sold[itemID] = true end
-  end
-  for _, entry in ipairs(ns.Needs.ReadyToBuy(ns.Characters.List())) do
-    if sold[entry.itemID] then
+  local paying = ns.Prices.SeeMerchant()
+  local chars = ns.Characters.List()
+  for _, entry in ipairs(ns.Needs.ReadyToBuy(chars)) do
+    local price = paying[entry.itemID]
+    if price then
       local _, link = C_Item.GetItemInfo(entry.itemID)
-      ns.Say(("Fuiyoh! Sold here: %s for %s"):format(link or entry.name, readyNames(entry)))
+      local cheaper = ns.Prices.Cheaper(entry.itemID, price, chars, entry.people)
+      ns.Say(("Fuiyoh! Sold here: %s for %s, %s%s"):format(link or entry.name, readyNames(entry),
+        ns.Prices.Money(price), cheaper and (". Haiyaa, " .. cheaper) or ""))
     end
   end
 end
@@ -54,12 +54,14 @@ events:SetScript("OnEvent", function(_, event, arg1)
     UncleRogersCookingDB = UncleRogersCookingDB or {}
     ns.db = UncleRogersCookingDB
     ns.db.chars = ns.db.chars or {}
+    ns.db.listPrices = ns.db.listPrices or {}
     events:UnregisterEvent("ADDON_LOADED")
     for _, name in ipairs({ "PLAYER_LOGIN", "SKILL_LINES_CHANGED", "PLAYER_LEVEL_UP", "NEW_RECIPE_LEARNED",
-      "MERCHANT_SHOW", "BAG_UPDATE_DELAYED" }) do
+      "MERCHANT_SHOW", "BAG_UPDATE_DELAYED", "AUCTION_HOUSE_CLOSED" }) do
       events:RegisterEvent(name)
     end
   elseif event == "PLAYER_LOGIN" then
+    ns.Prices.Preload()
     ns.Characters.Record()
     C_Timer.After(LOGIN_DELAY, function()
       ns.Characters.Record()
@@ -67,7 +69,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
     end)
   elseif event == "MERCHANT_SHOW" then
     checkMerchant()
-  elseif event == "BAG_UPDATE_DELAYED" then
+  elseif event == "BAG_UPDATE_DELAYED" or event == "AUCTION_HOUSE_CLOSED" then
     ns.Window.Refresh()
   else
     if event == "NEW_RECIPE_LEARNED" then ns.Recipes.NoteLearned(arg1) end

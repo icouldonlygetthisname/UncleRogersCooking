@@ -11,6 +11,10 @@ The user's own addon, for WoW Forever only (Interface 16001). Deploy to `_foreve
 - **SkillUp Forever** is used through `SkillUpForever.API` only. `RecipeRequirement` gives a `recipeItem` only for recipes with no trainer. Known recipes are recorded only when a profession window is open, so a character with none on record is "unsure", never "hasn't learned it".
 - **Skill books** aren't in SkillUp's API, so the three are listed in Recipes.lua. The level 20 on the fishing book comes from SkillUp's `ns.RankBooks`. Zygor says level 20 for expert cooking as well; SkillUp's data lists none. Not checked in game.
 - The user confirmed the books can be mailed (2026-12-30).
+- **Reputation discount** is a flat 10%, as in original Classic, not retail's 5/10/15/20%. On 2026-12-30, 103 items priced 10s or more in SkillUp's recorded vendor prices were all at exactly 100% (67) or 90% (36) of list. That it starts at Honored is from the wiki's pre-2.3 rule, not checked in game. Zygor's "default" prices run about 5% above list, so don't use them.
+- **List prices** in Prices.lua match SkillUp's `Data/Vendor.lua`, which its API doesn't expose. A merchant visit overrides them. Reputations are recorded per character at login, because no other addon saves them.
+- **Seller factions.** QuestieDB's `Npc.factionID` is a faction *template* (12 is Stormwind), not the ID `C_Reputation` takes (72). Prices.lua maps the ones that sell on this list.
+- **Auctionator** prices: use its API. On disk each realm is a list of CBOR blocks of up to 750 items with byte-string keys, so a plain lookup by item ID in the saved file finds nothing.
 
 ## Checking changes
 

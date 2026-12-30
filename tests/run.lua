@@ -22,14 +22,24 @@ function CreateFrame() local f = stub() frames[#frames + 1] = f return f end
 UIParent, UISpecialFrames, SlashCmdList, tinsert = {}, {}, {}, table.insert
 GameTooltip_Hide, time = noop, os.time
 C_Timer = { After = function(_, fn) fn() end }
-C_Item = { GetItemInfo = noop, GetItemIconByID = noop }
+C_Item = { GetItemInfo = noop, GetItemIconByID = noop, RequestLoadItemDataByID = noop }
 C_SpellBook = { IsSpellKnown = function() return false end }
-Enum = { TooltipDataType = { Item = 0 }, TooltipDataItemBinding = { Soulbound = 3, BindOnPickup = 6 } }
+Enum = { ItemBind = { OnAcquire = 1 }, TooltipDataType = { Item = 0 }, TooltipDataItemBinding = { Soulbound = 3, BindOnPickup = 6 } }
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCall = fn end }
 local realPrint = print
 local merchant = {}
 function GetMerchantNumItems() return #merchant end
 function GetMerchantItemID(i) return merchant[i] end
+local charged, reaction = {}, 4
+C_MerchantFrame = { GetItemInfo = function(i) return { price = charged[merchant[i]] or 0, stackCount = 1, hasExtendedCost = false } end }
+function UnitReaction() return reaction end
+local myRep = {}
+C_Reputation = { GetFactionDataByID = function(id) return myRep[id] and { reaction = myRep[id] } or nil end }
+local auctions = {}
+Auctionator = { API = { v1 = {
+  GetAuctionPriceByItemID = function(caller, id) assert(type(caller) == "string") return auctions[id] and auctions[id][1] end,
+  GetAuctionAgeByItemID = function(_, id) return auctions[id] and auctions[id][2] end,
+} } }
 function UnitName() return "Me", "Test" end
 function UnitClass() return "Druid", "DRUID" end
 function UnitLevel() return 25 end
@@ -127,7 +137,7 @@ do
 end
 
 local ns = {}
-for _, file in ipairs({ "Characters", "Guide", "Sellers", "Recipes", "Needs", "Travel", "Tooltip", "Window", "Core" }) do
+for _, file in ipairs({ "Prices", "Characters", "Guide", "Sellers", "Recipes", "Needs", "Travel", "Tooltip", "Window", "Core" }) do
   assert(loadfile(file .. ".lua"))("UncleRogersCooking", ns)
 end
 print = function(...) printed[#printed + 1] = table.concat({ ... }, " ") end
@@ -212,8 +222,46 @@ holdings[16083] = nil
 
 check("login reminder", has(printed[1], "Expert Fishing"), true)
 printed, merchant = {}, { 159, 16083 }
+charged[159], charged[16083] = 5, 10000
 core(nil, "MERCHANT_SHOW")
 check("merchant shout", #printed == 1 and has(printed[1], "Alt Ready"), true)
+-- Prices: auction house against vendor, with the 10% Honored discount.
+do
+  local P, list = ns.Prices, ns.Characters.List()
+  local function person(name) for _, c in ipairs(list) do if c.name == name then return c end end end
+  local need = { { c = person("Alt Ready") } }
+  local function text(id) return P.Text(id, list, need) or "" end
+  check("money", P.Money(10526), "1g 5s 26c")
+  check("no auction price", text(MITHRIL), "Vendor 22s (19s 80c if Honored), no AH price yet")
+  auctions[MITHRIL] = { 2000, 0 }
+  check("auction house cheaper", has(text(MITHRIL), "AH saves 2s"), true)
+  auctions[MITHRIL] = { 3455, 3 }
+  check("vendor cheaper, old scan", has(text(MITHRIL), "vendor saves 12s 55c") and has(text(MITHRIL), "(3 days old)"), true)
+  person("Alt Low").standings = { [72] = 6 }
+  check("Honored alt buys for the others", has(text(MITHRIL), "Vendor 19s 80c if Alt Low buys from Lindea Rabonne"), true)
+  person("Alt Low").standings = { [72] = 5 }
+  check("Friendly gets nothing off", has(text(MITHRIL), "Vendor 22s"), true)
+  person("Alt Low").standings = { [21] = 7 }
+  check("standing must be with a seller", has(text(16072), "Vendor 1g"), true)
+  person("Alt Low").standings = { [72] = 6 }
+  C_Item.GetItemInfo = function() return "x", nil, 1, 1, 1, "", "", 1, "", 1, 1, 1, 1, 1 end
+  check("bind on pickup: only who needs it", has(text(MITHRIL), "Vendor 22s"), true)
+  C_Item.GetItemInfo = noop
+  check("cheaper elsewhere", has(P.Cheaper(MITHRIL, 2200, list, need), "Alt Low pays 19s 80c"), true)
+  auctions[MITHRIL] = { 1000, 0 }
+  check("cheaper at the AH", has(P.Cheaper(MITHRIL, 2200, list, need), "AH had it for 10s"), true)
+  auctions[13758] = { 16, 0 }
+  check("fish has only an auction price", text(13758), "AH 16c")
+  merchant, charged[8932], reaction = { 8932 }, 720, 6
+  P.SeeMerchant()
+  check("list price worked back from a discount", ns.db.listPrices[8932], 800)
+  myRep = { [21] = 6 }
+  ns.Characters.Record()
+  check("your standings are recorded", ns.db.chars["Me Test"].standings[21], 6)
+  myRep, auctions[MITHRIL], auctions[13758] = {}, nil, nil
+  ns.Characters.Record()
+end
+
 local pools = { [1444] = { [1] = 107, [2] = 107 }, [1424] = { [3] = 108 } }
 GatherMate2FishDB = pools
 local gm = { DecodeLoc = function(_, c) return c / 10, 0.5 end,
@@ -258,7 +306,7 @@ if saved then
   table.sort(names)
   local first, surname = names[1]:match("^(%S+) ?(.*)$")
   UnitName = function() return first, surname end
-  ns.db.chars = {}
+  ns.db.chars, ns.db.listPrices = {}, {}
   Syndicator.API.GetAllCharacters = function() local o = {} for k in pairs(SYNDICATOR_DATA.Characters) do o[#o + 1] = k end return o end
   Syndicator.API.GetCharacter = function(k) return SYNDICATOR_DATA.Characters[k] end
   local function count(t, id)
@@ -283,6 +331,7 @@ if saved then
       for _, p in ipairs(e.people) do
         who[#who + 1] = p.c.name .. " " .. p.skill .. (e.holding[p.c.name] and " (has it)" or p.ready and " (ready)" or "")
       end
+      realPrint("    " .. tostring(ns.Prices.Text(e.itemID, chars, e.people)))
       realPrint(("%s | %s | %s | %s"):format(e.name, e.buy and ("buy " .. e.buyNow .. " now, " .. e.buy .. " in all") or ("up to " .. e.count), table.concat(who, ", ") .. (e.spares and e.spares[1] and " / SPARE: " .. e.spares[1].c.name or ""), ns.Sellers.Text(e.itemID) or ""))
     end
   end

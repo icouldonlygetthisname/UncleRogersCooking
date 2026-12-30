@@ -48,7 +48,7 @@ end
 
 local cache = {}
 
--- Sellers your faction can use: { npc, name, map, zone, x, y, capital }, capital cities first.
+-- Sellers your faction can use: { npc, name, faction, map, zone, x, y, capital }, capital cities first.
 function Sellers.List(itemID)
   if cache[itemID] then return cache[itemID] end
   if not connect() then return {} end
@@ -61,7 +61,8 @@ function Sellers.List(itemID)
         local map = zoneMap(area)
         local info = map and C_Map.GetMapInfo(map)
         if info and points[1] then
-          out[#out + 1] = { npc = npc, name = lib.Npc.name(npc), map = map, zone = info.name,
+          out[#out + 1] = { npc = npc, name = lib.Npc.name(npc),
+            faction = ns.Prices.Faction(lib.Npc.factionID(npc)), map = map, zone = info.name,
             x = points[1][1], y = points[1][2], capital = CAPITALS[area] or false }
         end
       end

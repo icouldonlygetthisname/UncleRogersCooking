@@ -5,7 +5,7 @@
 local _, ns = ...
 
 local WIDTH, HEIGHT = 560, 460
-local ROW, HEAD = 36, 26
+local ROW, PRICED_ROW, HEAD = 36, 50, 26
 local POOL_ICON = "Interface\\Icons\\Trade_Fishing"
 
 local frame = CreateFrame("Frame", "UncleRogersCookingFrame", UIParent, "BasicFrameTemplateWithInset")
@@ -38,7 +38,7 @@ local function newRow()
   row:SetWidth(WIDTH - 50)
   row.icon = row:CreateTexture(nil, "ARTWORK")
   row.icon:SetSize(28, 28)
-  row.icon:SetPoint("LEFT", 2, 0)
+  row.icon:SetPoint("TOPLEFT", 2, -4)
   row.top = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   row.top:SetJustifyH("LEFT")
   row.top:SetWordWrap(false)
@@ -47,12 +47,18 @@ local function newRow()
   row.bottom:SetPoint("RIGHT", -2, 0)
   row.bottom:SetJustifyH("LEFT")
   row.bottom:SetWordWrap(false)
+  row.price = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  row.price:SetPoint("TOPLEFT", 36, -33)
+  row.price:SetPoint("RIGHT", -2, 0)
+  row.price:SetJustifyH("LEFT")
+  row.price:SetWordWrap(false)
   row:SetScript("OnEnter", function(self)
     if not self.places then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if self.itemID then GameTooltip:SetItemByID(self.itemID) else GameTooltip:SetText(self.itemName) end
-    -- The row's own line in full, when the window cuts it short.
+    -- The row's own lines in full, when the window cuts them short.
     if self.bottom:IsTruncated() then GameTooltip:AddLine(self.bottom:GetText(), 1, 1, 1, true) end
+    if self.price:IsTruncated() then GameTooltip:AddLine(self.price:GetText(), 1, 1, 1, true) end
     if #self.places > 0 then
       GameTooltip:AddLine(self.fishing and "Click to go to the closest spot" or "Click to go to the closest seller", 0.4, 0.8, 1)
     end
@@ -96,10 +102,11 @@ local function addText(text, font)
   row.top:SetPoint("RIGHT", -2, -2)
   row.top:SetText(text)
   row.bottom:SetText("")
+  row.price:SetText("")
 end
 
-local function addItem(entry, amount, people, extra)
-  local row = addRow(ROW)
+local function addItem(entry, amount, people, extra, price)
+  local row = addRow(price and PRICED_ROW or ROW)
   row.itemID, row.itemName = entry.itemID, entry.name
   if entry.places then
     row.places, row.fishing = entry.places, true
@@ -113,6 +120,7 @@ local function addItem(entry, amount, people, extra)
   row.top:SetPoint("RIGHT", -2, 0)
   row.top:SetText(("%s  |cffffd100%s|r"):format(entry.name, amount))
   row.bottom:SetText(people .. (extra and ("  |cff9d9d9d- " .. extra .. "|r") or ""))
+  row.price:SetText(price or "")
 end
 
 local function teachingPeople(entry)
@@ -149,16 +157,17 @@ local function buyText(entry)
   return ("buy %d, %d for later"):format(entry.buyNow, entry.buy - entry.buyNow)
 end
 
-local function addTeaching(title, entries)
+local function addTeaching(title, entries, chars)
   if #entries == 0 then return end
   addText(title, "GameFontNormalLarge")
   for _, entry in ipairs(entries) do
     -- Who has a spare matters more than who sells it.
-    addItem(entry, buyText(entry), teachingPeople(entry), spareText(entry) or ns.Sellers.Text(entry.itemID))
+    addItem(entry, buyText(entry), teachingPeople(entry), spareText(entry) or ns.Sellers.Text(entry.itemID),
+      entry.buy > 0 and ns.Prices.Text(entry.itemID, chars, entry.people) or nil)
   end
 end
 
-local function addMaterials(entries)
+local function addMaterials(entries, chars)
   if #entries == 0 then return end
   addText("Fish and food to save", "GameFontNormalLarge")
   for _, entry in ipairs(entries) do
@@ -169,7 +178,7 @@ local function addMaterials(entries)
     local seller = ns.Sellers.Text(entry.itemID)
     addItem(entry, ("%s%d each, you have %d"):format(entry.quest and "" or "up to ", entry.count, held),
       table.concat(names, ", "),
-      seller and (use .. ", " .. seller) or use)
+      seller and (use .. ", " .. seller) or use, ns.Prices.Text(entry.itemID, chars, entry.people))
   end
 end
 
@@ -202,9 +211,9 @@ function ns.Window.Refresh()
   elseif #books + #recipes + #materials == 0 then
     addText("Fuiyoh! Nobody needs anything.", "GameFontNormal")
   end
-  addTeaching("Books", books)
-  addTeaching("Recipes", recipes)
-  addMaterials(materials)
+  addTeaching("Books", books, chars)
+  addTeaching("Recipes", recipes, chars)
+  addMaterials(materials, chars)
   addPools(ns.Travel.Pools())
   for i = used + 1, #rows do rows[i]:Hide() end
   content:SetHeight(math.max(1, y))

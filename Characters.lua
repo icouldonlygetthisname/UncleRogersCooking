@@ -37,6 +37,7 @@ function Characters.Record()
   db[me] = db[me] or { learned = {} }
   local c = db[me]
   c.skills, c.class, c.level, c.seen = skills, class, UnitLevel("player"), time()
+  c.standings = ns.Prices.Standings()
 end
 
 local function syndicatorDetails()
@@ -62,8 +63,8 @@ local function zygorSkills(saved)
   return skills
 end
 
--- Every character you can post to, you included: { name, you, class, level, skills }, by name.
--- `level` is nil until the character has logged in with this addon.
+-- Every character you can post to, you included: { name, you, class, level, skills, standings }, by name.
+-- `level` and `standings` are nil until the character has logged in with this addon.
 function Characters.List()
   local me = Characters.MyName()
   local details = syndicatorDetails()
@@ -75,7 +76,8 @@ function Characters.List()
     if type(saved) == "table" then byName[name] = { name = name, skills = zygorSkills(saved) } end
   end
   for name, c in pairs(ns.db.chars) do
-    byName[name] = { name = name, skills = c.skills or {}, class = c.class, level = c.level }
+    byName[name] = { name = name, skills = c.skills or {}, class = c.class, level = c.level,
+      standings = c.standings }
   end
 
   local list = {}
