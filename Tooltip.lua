@@ -29,11 +29,15 @@ function ns.RecipeText(c, itemID, holding, bound)
   local R = ns.Recipes
   local status, skill, underLevel = R.Status(c, itemID)
   if not status then return nil end
-  if status == R.KNOWN then return GREY .. "knows it|r", status end
   local held = holding[c.name]
+  if status == R.KNOWN then
+    if not held then return GREY .. "knows it|r", status end
+    local spare = held.total > 1 and ("%d spares"):format(held.total) or "a spare"
+    return GREY .. "knows it, |r" .. GOLD .. ("has %s (%s)|r"):format(spare, ns.Characters.Where(held)), status
+  end
   local t = R.Teaches(itemID)
   if held then
-    return GOLD .. ("has one (%s)|r"):format(ns.Characters.Where(held)), "holding"
+    return GOLD .. ("has %s (%s)|r"):format(held.total > 1 and held.total or "one", ns.Characters.Where(held)), "holding"
   end
   if status == R.LOW then
     if underLevel then return RED .. ("needs level %d (%d)|r"):format(t.level, c.level), status end

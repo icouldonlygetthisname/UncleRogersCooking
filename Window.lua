@@ -133,8 +133,17 @@ local function teachingPeople(entry)
   return table.concat(names, ", ")
 end
 
+local function spareText(entry)
+  local parts = {}
+  for _, s in ipairs(entry.spares) do
+    parts[#parts + 1] = ("%s has %s (%s)"):format(ns.Characters.Coloured(s.c, true),
+      s.count > 1 and ("%d spares"):format(s.count) or "a spare", ns.Characters.Where(s.held))
+  end
+  return #parts > 0 and "|cffffd100" .. table.concat(parts, ", ") .. "|r" or nil
+end
+
 local function buyText(entry)
-  if entry.buy == 0 then return "got enough" end
+  if entry.buy == 0 then return #entry.spares > 0 and "post the spare" or "got enough" end
   if entry.buyNow == entry.buy then return ("buy %d"):format(entry.buy) end
   if entry.buyNow == 0 then return ("%d for later"):format(entry.buy) end
   return ("buy %d, %d for later"):format(entry.buyNow, entry.buy - entry.buyNow)
@@ -144,7 +153,8 @@ local function addTeaching(title, entries)
   if #entries == 0 then return end
   addText(title, "GameFontNormalLarge")
   for _, entry in ipairs(entries) do
-    addItem(entry, buyText(entry), teachingPeople(entry), ns.Sellers.Text(entry.itemID))
+    -- Who has a spare matters more than who sells it.
+    addItem(entry, buyText(entry), teachingPeople(entry), spareText(entry) or ns.Sellers.Text(entry.itemID))
   end
 end
 

@@ -4,7 +4,7 @@ A WoW Forever addon that tells you what your alts need for cooking and fishing, 
 
 ## What it does
 
-- **Recipe tooltips, every profession.** Hover a recipe to see each character with that profession: "send it to them", "knows it", "has one (bags, bank or mail)", or the skill they still need. It says so when a recipe is bound and can't be posted.
+- **Recipe tooltips, every profession.** Hover a recipe to see each character with that profession: "send it to them", "knows it", "has one (bags, bank or mail)", "knows it, has a spare", or the skill they still need. It says so when a recipe is bound and can't be posted.
 - **Skill books.** The same for the Expert Cookbook, Expert Fishing and Expert First Aid books.
 - **Fish tooltips.** Hover a fish or ingredient from Zygor's Cooking & Fishing guide to see who still needs it.
 - **`/roger`** opens the buying list: books, recipes and fish, who each is for, how many to buy after counting what you hold, and where it's sold. Click a line to travel to the closest seller, or the closest place you've caught that fish. Shift-click links the item. Fishing pools recorded by GatherMate2 are listed at the bottom, by kind.

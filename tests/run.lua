@@ -178,6 +178,20 @@ check("alt without the profession isn't listed", t["Alt None"], nil)
 check("your own row", has(t["Me Test"], "needs 175 skill (144)"), true)
 holdings[MITHRIL] = { { character = "Alt Ready", bags = 0, bank = 1, mail = 0 } }
 check("alt with one in the bank", has(hover(MITHRIL)["Alt Ready"], "has one (bank)"), true)
+-- Reported 2026-12-30: an alt bought two, learned one, and the spare wasn't mentioned.
+holdings[MITHRIL] = { { character = "Alt Knows", bags = 1, bank = 0, mail = 0 } }
+check("spare on an alt who knows it", has(hover(MITHRIL)["Alt Knows"], "has a spare (bags)"), true)
+do
+  local entry
+  for _, e in ipairs(ns.Needs.Recipes(ns.Characters.List())) do if e.itemID == MITHRIL then entry = e end end
+  check("window knows who has the spare", entry and entry.spares[1] and entry.spares[1].c.name, "Alt Knows")
+end
+holdings[MITHRIL] = { { character = "Alt Ready", bags = 1, bank = 0, mail = 0 } }
+do
+  local entry
+  for _, e in ipairs(ns.Needs.Recipes(ns.Characters.List())) do if e.itemID == MITHRIL then entry = e end end
+  check("the one they need isn't a spare", entry and #entry.spares, 0)
+end
 holdings[MITHRIL] = nil
 check("soulbound can't be sent", has(hover(MITHRIL, 3)["Alt Ready"], "bound"), true)
 
@@ -269,7 +283,7 @@ if saved then
       for _, p in ipairs(e.people) do
         who[#who + 1] = p.c.name .. " " .. p.skill .. (e.holding[p.c.name] and " (has it)" or p.ready and " (ready)" or "")
       end
-      realPrint(("%s | %s | %s | %s"):format(e.name, e.buy and ("buy " .. e.buyNow .. " now, " .. e.buy .. " in all") or ("up to " .. e.count), table.concat(who, ", "), ns.Sellers.Text(e.itemID) or ""))
+      realPrint(("%s | %s | %s | %s"):format(e.name, e.buy and ("buy " .. e.buyNow .. " now, " .. e.buy .. " in all") or ("up to " .. e.count), table.concat(who, ", ") .. (e.spares and e.spares[1] and " / SPARE: " .. e.spares[1].c.name or ""), ns.Sellers.Text(e.itemID) or ""))
     end
   end
 end

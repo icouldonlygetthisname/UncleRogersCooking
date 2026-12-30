@@ -42,8 +42,16 @@ local function teachingEntry(itemID, name, chars, untilSkill)
   if #people == 0 then return nil end
   local holding = ns.Characters.Holding(itemID)
   local now, all = toBuy(people, holding)
+  -- Copies to pass on: any held by someone who doesn't need it, or beyond the one they do.
+  local needs, spares = {}, {}
+  for _, p in ipairs(people) do needs[p.c.name] = true end
+  for _, c in ipairs(chars) do
+    local held = holding[c.name]
+    local extra = held and held.total - (needs[c.name] and 1 or 0) or 0
+    if extra > 0 then spares[#spares + 1] = { c = c, count = extra, held = held } end
+  end
   return { itemID = itemID, name = name, people = people, holding = holding,
-    buyNow = now, buy = all, teaches = R.Teaches(itemID) }
+    buyNow = now, buy = all, spares = spares, teaches = R.Teaches(itemID) }
 end
 
 local function sorted(entries, key)
