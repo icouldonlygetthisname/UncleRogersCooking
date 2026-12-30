@@ -4,7 +4,7 @@
 
 local _, ns = ...
 
-local WIDTH, HEIGHT = 480, 460
+local WIDTH, HEIGHT = 560, 460
 local ROW, HEAD = 36, 26
 local POOL_ICON = "Interface\\Icons\\Trade_Fishing"
 
@@ -51,6 +51,8 @@ local function newRow()
     if not self.places then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     if self.itemID then GameTooltip:SetItemByID(self.itemID) else GameTooltip:SetText(self.itemName) end
+    -- The row's own line in full, when the window cuts it short.
+    if self.bottom:IsTruncated() then GameTooltip:AddLine(self.bottom:GetText(), 1, 1, 1, true) end
     if #self.places > 0 then
       GameTooltip:AddLine(self.fishing and "Click to go to the closest spot" or "Click to go to the closest seller", 0.4, 0.8, 1)
     end
@@ -116,7 +118,7 @@ end
 local function teachingPeople(entry)
   local names = {}
   for _, p in ipairs(entry.people) do
-    local text = ns.Characters.Coloured(p.c)
+    local text = ns.Characters.Coloured(p.c, true)
     if entry.holding[p.c.name] then
       text = text .. " (has it)"
     elseif p.underLevel then
@@ -151,7 +153,7 @@ local function addMaterials(entries)
   addText("Fish and food to save", "GameFontNormalLarge")
   for _, entry in ipairs(entries) do
     local names, held = {}, 0
-    for _, p in ipairs(entry.people) do names[#names + 1] = ns.Characters.Coloured(p.c) end
+    for _, p in ipairs(entry.people) do names[#names + 1] = ns.Characters.Coloured(p.c, true) end
     for _, h in pairs(entry.holding) do held = held + h.total end
     local use = entry.quest and "Artisan Cooking quest" or ("cooking to %d"):format(entry.untilSkill)
     local seller = ns.Sellers.Text(entry.itemID)

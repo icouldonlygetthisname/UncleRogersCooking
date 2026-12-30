@@ -150,6 +150,13 @@ local function hover(itemID, bonding)
 end
 local function has(text, part) return text ~= nil and text:find(part, 1, true) ~= nil end
 
+do
+  local short = {}
+  for _, c in ipairs(ns.Characters.List()) do short[c.name] = c.short end
+  check("first name when it's unique", short["Me Test"], "Me")
+  check("full name when shared", short["Alt Ready"], "Alt Ready")
+end
+
 local MITHRIL = 17062 -- Recipe: Mithril Head Trout, skill 175
 local guide = ns.Guide.Get()
 check("guide found", guide.found, true)

@@ -89,6 +89,15 @@ function Characters.List()
     if next(c.skills) and (c.you or reachable) then list[#list + 1] = c end
   end
   table.sort(list, function(a, b) return a.name < b.name end)
+  -- First names for the window, where space is tight; the full name if two share one.
+  local shared = {}
+  for _, c in ipairs(list) do
+    c.short = c.name:match("^%S+")
+    shared[c.short] = (shared[c.short] or 0) + 1
+  end
+  for _, c in ipairs(list) do
+    if shared[c.short] > 1 then c.short = c.name end
+  end
   return list
 end
 
@@ -116,7 +125,8 @@ function Characters.Where(held)
   return table.concat(places, ", ")
 end
 
-function Characters.Coloured(c)
+function Characters.Coloured(c, short)
+  local name = short and c.short or c.name
   local colour = c.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[c.class]
-  return colour and colour:WrapTextInColorCode(c.name) or c.name
+  return colour and colour:WrapTextInColorCode(name) or name
 end
