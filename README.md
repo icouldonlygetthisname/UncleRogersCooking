@@ -1,0 +1,34 @@
+# Uncle Roger's Cooking
+
+A WoW Forever addon that tells you what your alts need for cooking and fishing, and who to send a recipe to.
+
+## What it does
+
+- **Recipe tooltips, every profession.** Hover a recipe to see each character with that profession: "send it to them", "knows it", "has one (bags, bank or mail)", or the skill they still need. It says so when a recipe is bound and can't be posted.
+- **Skill books.** The same for the Expert Cookbook, Expert Fishing and Expert First Aid books.
+- **Fish tooltips.** Hover a fish or ingredient from Zygor's Cooking & Fishing guide to see who still needs it.
+- **`/roger`** opens the buying list: books, recipes and fish, who each is for, how many to buy after counting what you hold, and where it's sold. Click a line to travel to the closest seller, or the closest place you've caught that fish. Shift-click links the item. Fishing pools recorded by GatherMate2 are listed at the bottom, by kind.
+- **Reminders.** A chat line at login when an alt is ready for a book, and another when a merchant sells something an alt can use now.
+
+## Dependencies
+
+WoW Forever only (Interface 16001). None of these is required for the addon to load, but each one supplies part of what it shows. Without it, that part is missing.
+
+| Addon | What it supplies | Without it |
+|---|---|---|
+| [Zygor Guides Viewer (Forever)](https://zygorguides.com/) (paid) | The cooking recipes and fish to get, and your alts' skills before they've logged in with this addon | `/roger` lists only books and pools, and only counts characters that have logged in with this addon |
+| [SkillUp Forever](https://github.com/cjber/skillup-forever) | Which item teaches which recipe, and which recipes each character knows | No recipe tooltips |
+| [Syndicator](https://github.com/TheMouseNest/Syndicator) | What each character holds in bags, bank and mail | Nothing you hold is counted, and characters on other rulesets or factions aren't filtered out |
+| [QuestieDB](https://github.com/Questie/QuestieDB) | Where books and recipes are sold | No sellers |
+| [Shortest Path Forever](https://github.com/cjber/shortest-path-forever) | The journey to the closest seller or fishing spot | A map pin instead |
+| [GatherMate2](https://github.com/icouldonlygetthisname/GatherMate2) | The fishing pools you've recorded. | No pools section |
+| Fishing Spots (not published yet) | Where your characters have caught each fish | Only Raw Mithril Head Trout has a fishing spot |
+
+SkillUp Forever and Shortest Path Forever share a library, [ForeverCore](https://github.com/cjber/forever-core). Install it with them.
+
+Open each profession window once per character, so SkillUp Forever can record what they know. Until then the tooltip says so.
+
+## Limits
+
+- Fish amounts are Zygor's totals for the whole skill range, so a character partway through needs fewer.
+- A character's level is only known once they've logged in with this addon.

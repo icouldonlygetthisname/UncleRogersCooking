@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: Uncle Roger's Cooking
+## Notes: Which alts need which cooking and fishing books, recipes and fish, and who to send a recipe to. Uses Zygor, SkillUp Forever, Syndicator and QuestieDB.
+## Author: icouldonlygetthisname
+## Version: 0.2.0
+## Category: Professions
+## OptionalDeps: ZygorGuidesViewerForever, SkillUpForever, Syndicator, QuestieDB, FishingSpots, GatherMate2, ShortestPathForever
+## SavedVariables: UncleRogersCookingDB
+## IconTexture: Interface\Icons\INV_Misc_Food_15
+## AddonCompartmentFunc: UncleRogersCooking_OnAddonCompartmentClick
+
+Characters.lua
+Guide.lua
+Sellers.lua
+Recipes.lua
+Needs.lua
+Travel.lua
+Tooltip.lua
+Window.lua
+Core.lua
