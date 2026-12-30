@@ -21,7 +21,7 @@ WoW Forever only (Interface 16001). None of these is required for the addon to l
 | [Syndicator](https://github.com/TheMouseNest/Syndicator) | What each character holds in bags, bank and mail | Nothing you hold is counted, and characters on other rulesets or factions aren't filtered out |
 | [QuestieDB](https://github.com/Questie/QuestieDB) | Where books and recipes are sold | No sellers |
 | [Shortest Path Forever](https://github.com/cjber/shortest-path-forever) | The journey to the closest seller or fishing spot | A map pin instead |
-| [GatherMate2](https://github.com/icouldonlygetthisname/GatherMate2) | The fishing pools you've recorded. The [`hover-collect` branch](https://github.com/icouldonlygetthisname/GatherMate2/tree/hover-collect) also records a pool on mouse over | No pools section |
+| [GatherMate2](https://github.com/icouldonlygetthisname/GatherMate2) | The fishing pools you've recorded. The linked version also records a pool on mouse over | No pools section |
 | [Fishing Spots](https://github.com/icouldonlygetthisname/FishingSpots) | Where your characters have caught each fish | Only Raw Mithril Head Trout has a fishing spot |
 
 SkillUp Forever and Shortest Path Forever share a library, [ForeverCore](https://github.com/cjber/forever-core). Install it with them.
