@@ -38,6 +38,57 @@ function Food.Cooks(itemID, chars)
   return out
 end
 
+-- Where to learn a food you can't cook yet: lines of text, or nil if you can, or if you haven't
+-- got cooking and an alt can already make it.
+function Food.LearnText(itemID, chars)
+  local craft = crafts()[itemID]
+  if not craft then return nil end
+  local you
+  for _, c in ipairs(chars) do if c.you then you = c end end
+  if you and ns.Recipes.Knows(you, craft.recipeID) then return nil end
+  local cooking = you and you.skills[ns.COOKING]
+  if not cooking and #Food.Cooks(itemID, chars) > 0 then return nil end
+  if cooking and not ns.Recipes.HasScan(you, ns.COOKING) then
+    return { "Open your Cooking window once, so I know if you've learnt it" }
+  end
+
+  local api = SkillUpForever.API
+  local need = api.RecipeRequirement(craft.recipeID)
+  local head = "Recipe not learnt"
+  if need and need.skill then
+    head = head .. (", needs %d cooking"):format(need.skill)
+    if cooking and cooking.level < need.skill then head = head .. (" (you have %d)"):format(cooking.level) end
+  end
+  local lines = { head }
+  if need and need.source == "trainer" then
+    lines[2] = "Taught by cooking trainers"
+    return lines
+  end
+  local recipeItem = need and need.recipeItem
+  local seller = recipeItem and ns.Sellers.Text(recipeItem)
+  if seller then lines[#lines + 1] = "Sold by " .. seller end
+  if not seller then
+    local from = api.RecipeSources and api.RecipeSources(craft.recipeID)
+    local quest, drop
+    for _, q in ipairs(from and from.quests or {}) do
+      if q.usable ~= false and not quest then quest = q.title end
+    end
+    for _, d in ipairs(from and from.drops or {}) do
+      if not drop or (d.chance or 0) > (drop.chance or 0) then drop = d end
+    end
+    if quest then lines[#lines + 1] = "From the quest " .. quest end
+    if drop then
+      lines[#lines + 1] = ("Drops from %s%s"):format(drop.name, drop.zone and ", " .. drop.zone or "")
+    elseif from and from.world then
+      lines[#lines + 1] = "Drops from monsters in the world"
+    end
+    if #lines == 1 then lines[2] = "I don't know where it comes from" end
+  end
+  local price = recipeItem and ns.Prices.Text(recipeItem, chars, you and { { c = you } } or {})
+  if price then lines[#lines + 1] = price end
+  return lines
+end
+
 -- What the ingredients for one cost, or nil if any has no known price. Also the age in days of
 -- the oldest auction price used.
 local function toCook(itemID)

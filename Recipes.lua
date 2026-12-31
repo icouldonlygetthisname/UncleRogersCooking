@@ -76,7 +76,7 @@ end
 -- SkillUp Forever only learns what a character knows when their profession window is open. With
 -- not one recipe on record, "hasn't learned it" would be a guess.
 local scanned = {}
-local function hasScan(c, line)
+function Recipes.HasScan(c, line)
   local id = c.name .. ":" .. line
   if scanned[id] then return true end
   local key = skillUpKey(c.name)
@@ -107,7 +107,7 @@ function Recipes.Status(c, itemID)
   end
   if skill.level < t.skill then return Recipes.LOW, skill.level end
   if t.level and c.level and c.level < t.level then return Recipes.LOW, skill.level, true end
-  if not t.cap and not hasScan(c, t.line) then return Recipes.UNSURE, skill.level end
+  if not t.cap and not Recipes.HasScan(c, t.line) then return Recipes.UNSURE, skill.level end
   return Recipes.READY, skill.level
 end
 

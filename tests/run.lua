@@ -274,7 +274,7 @@ do
   t = hover(STEAK)
   check("steak: cook the salmon", has(t["Poached Sunscale Salmon"], "2s 89c to cook (1 day old)"), true)
   check("steak: names the cook", has(table.concat(t, "|"), "Can cook it: Alt Knows"), true)
-  check("steak: its own price", has(t["This one"], "11s 96c to buy"), true)
+  check("steak: its own auction price is left to Auctionator", has(table.concat(t, "|"), "11s 96c") or t["This one"] ~= nil, false)
   t = hover(SALMON)
   check("salmon is the cheapest", has(table.concat(t, "|"), "cheapest for +40 attack power"), true)
   auctions[SALMON] = nil
@@ -287,7 +287,20 @@ do
   check("never suggests food above your level", ns.Food.Cheapest(SALMON, ns.Characters.List()).itemID, SALMON)
   UnitLevel = level
   auctions[STEAK], auctions[RAW], learned["Alt Knows-1"][18244] = nil, nil, nil
-  check("no prices, nobody cooks: silent", #hover(STEAK), 0)
+  -- Asked for 2026-12-31: who sells the recipe, and where, when it isn't learnt.
+  t = table.concat(hover(SALMON), "|")
+  check("not learnt: skill needed", has(t, "Recipe not learnt, needs 250 cooking (you have 144)"), true)
+  check("not learnt: who sells it and where", has(t, "Sold by Gikkix, map1446 67, 22"), true)
+  check("not learnt: recipe price", has(t, "Vendor 2g"), true)
+  auctions[STEAK], auctions[SALMON] = { 1196, 0 }, { 300, 0 }
+  t = table.concat(hover(STEAK), "|")
+  check("both recipes' sellers", has(t, "Sold by Gikkix") and has(t, "Sold by Vivianna"), true)
+  learned["Me Test-1"][18244] = true
+  check("learnt: no seller", has(table.concat(hover(SALMON), "|"), "Sold by"), false)
+  learned["Me Test-1"][18244] = nil
+  SkillUpForever.API.RecipeSources = function() return { vendors = {}, quests = {}, drops = { { name = "Ogre", zone = "Feralas", chance = 1 } } } end
+  check("not sold: where it drops", has(table.concat(hover(250081), "|"), "Drops from Ogre, Feralas"), true)
+  auctions[STEAK], auctions[SALMON] = nil, nil
 end
 
 local pools = { [1444] = { [1] = 107, [2] = 107 }, [1424] = { [3] = 108 } }

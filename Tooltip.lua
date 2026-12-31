@@ -2,7 +2,8 @@
 --
 -- Recipe items and skill books: who to send it to, who knows it, who already has one waiting.
 -- Fish and other guide materials: which characters still need them for cooking.
--- Food: a cheaper one that does the same, and who can cook it.
+-- Food: a cheaper one that does the same, who can cook it, and where the recipe
+-- is sold if you haven't learnt it.
 
 local _, ns = ...
 
@@ -96,7 +97,13 @@ local function addFood(tooltip, itemID, chars)
   local F = ns.Food
   local cooks = F.Cooks(itemID, chars)
   local best = F.Cheapest(itemID, chars)
-  if not best and #cooks == 0 then return end
+  local learn = F.LearnText(itemID, chars)
+  if not best and #cooks == 0 and not learn then return end
+  local function addLearn(lines)
+    for i, line in ipairs(lines or {}) do
+      if i == 1 then tooltip:AddLine(line, 1, 0.82, 0) else tooltip:AddLine(line, 1, 1, 1) end
+    end
+  end
   tooltip:AddLine(" ")
   if best and best.itemID ~= itemID then
     local mine = F.Cost(itemID, chars)
@@ -106,12 +113,23 @@ local function addFood(tooltip, itemID, chars)
     tooltip:AddDoubleLine(name, GREEN .. F.CostText(best) .. "|r")
     tooltip:AddLine(F.StatText(best.itemID) .. (", from level %d"):format(F.Level(best.itemID)), 1, 1, 1)
     if #best.cooks > 0 then tooltip:AddLine("Can cook it: " .. F.CookNames(best.cooks), 1, 1, 1) end
-    if mine then tooltip:AddDoubleLine("This one", RED .. F.CostText(mine) .. "|r") end
+    addLearn(F.LearnText(best.itemID, chars))
+    -- This one's auction price is left out: Auctionator already puts it in the tooltip.
+    local toCook = mine and mine.cook
+    if toCook or #cooks > 0 or learn then tooltip:AddLine(" ") end
+    if toCook then
+      tooltip:AddDoubleLine("This one", RED .. F.CostText(mine) .. "|r")
+    elseif #cooks > 0 or learn then
+      tooltip:AddLine("This one:", 1, 1, 1)
+    end
   elseif best then
     tooltip:AddLine(("Uncle Roger: fuiyoh, cheapest for %s!"):format(F.StatText(itemID)), 1, 0.5, 0.1)
-    tooltip:AddDoubleLine("This one", GREEN .. F.CostText(best) .. "|r")
+    if best.cook then tooltip:AddDoubleLine("This one", GREEN .. F.CostText(best) .. "|r") end
+  else
+    tooltip:AddLine("Uncle Roger says:", 1, 0.5, 0.1)
   end
   if #cooks > 0 then tooltip:AddLine("Can cook this one: " .. F.CookNames(cooks), 1, 1, 1) end
+  addLearn(learn)
 end
 
 local function onItemTooltip(tooltip, data)
