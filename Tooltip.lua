@@ -2,6 +2,7 @@
 --
 -- Recipe items and skill books: who to send it to, who knows it, who already has one waiting.
 -- Fish and other guide materials: which characters still need them for cooking.
+-- Food: a cheaper one that does the same, and who can cook it.
 
 local _, ns = ...
 
@@ -91,6 +92,28 @@ local function addMaterial(tooltip, itemID, material, chars)
   end
 end
 
+local function addFood(tooltip, itemID, chars)
+  local F = ns.Food
+  local cooks = F.Cooks(itemID, chars)
+  local best = F.Cheapest(itemID, chars)
+  if not best and #cooks == 0 then return end
+  tooltip:AddLine(" ")
+  if best and best.itemID ~= itemID then
+    local mine = F.Cost(itemID, chars)
+    local name = C_Item.GetItemNameByID(best.itemID) or ns.FoodData[best.itemID].name
+    tooltip:AddLine(mine and "Uncle Roger: haiyaa, too expensive! Eat this instead:"
+      or "Uncle Roger: no price for this one. Cheapest I know:", 1, 0.5, 0.1)
+    tooltip:AddDoubleLine(name, GREEN .. F.CostText(best) .. "|r")
+    tooltip:AddLine(F.StatText(best.itemID) .. (", from level %d"):format(F.Level(best.itemID)), 1, 1, 1)
+    if #best.cooks > 0 then tooltip:AddLine("Can cook it: " .. F.CookNames(best.cooks), 1, 1, 1) end
+    if mine then tooltip:AddDoubleLine("This one", RED .. F.CostText(mine) .. "|r") end
+  elseif best then
+    tooltip:AddLine(("Uncle Roger: fuiyoh, cheapest for %s!"):format(F.StatText(itemID)), 1, 0.5, 0.1)
+    tooltip:AddDoubleLine("This one", GREEN .. F.CostText(best) .. "|r")
+  end
+  if #cooks > 0 then tooltip:AddLine("Can cook this one: " .. F.CookNames(cooks), 1, 1, 1) end
+end
+
 local function onItemTooltip(tooltip, data)
   if not (ns.db and data) then return end
   local itemID = data.id
@@ -102,6 +125,7 @@ local function onItemTooltip(tooltip, data)
   end
   local material = ns.Guide.Get().materials[itemID]
   if material then addMaterial(tooltip, itemID, material, ns.Characters.List()) end
+  if ns.FoodData[itemID] then addFood(tooltip, itemID, ns.Characters.List()) end
 end
 
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItemTooltip)

@@ -22,7 +22,7 @@ function CreateFrame() local f = stub() frames[#frames + 1] = f return f end
 UIParent, UISpecialFrames, SlashCmdList, tinsert = {}, {}, {}, table.insert
 GameTooltip_Hide, time = noop, os.time
 C_Timer = { After = function(_, fn) fn() end }
-C_Item = { GetItemInfo = noop, GetItemIconByID = noop, RequestLoadItemDataByID = noop }
+C_Item = { GetItemInfo = noop, GetItemIconByID = noop, GetItemNameByID = noop, RequestLoadItemDataByID = noop }
 C_SpellBook = { IsSpellKnown = function() return false end }
 Enum = { ItemBind = { OnAcquire = 1 }, TooltipDataType = { Item = 0 }, TooltipDataItemBinding = { Soulbound = 3, BindOnPickup = 6 } }
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCall = fn end }
@@ -85,6 +85,7 @@ local learned = {
 SkillUpForever = { API = {
   Recipes = function(line) local out = {} for id, r in pairs(data.RecipeData or {}) do if (r.skillLine or r[1]) == line then out[#out + 1] = id end end return out end,
   RecipeRequirement = function(id) local s = data.RecipeScrolls[id] if s then return { skill = s[2], source = "item", recipeItem = s[1] } end return nil, "none" end,
+  Recipe = function(id) local r = data.RecipeData[id] return r and { skillLineID = r.skillLine, output = r.output, reagents = r.reagents } end,
   Characters = function() local out = {} for k in pairs(learned) do out[#out + 1] = k end return out end,
   Knows = function(key, id) return learned[key] and learned[key][id] == true or false end,
 } }
@@ -137,7 +138,7 @@ do
 end
 
 local ns = {}
-for _, file in ipairs({ "Prices", "Characters", "Guide", "Sellers", "Recipes", "Needs", "Travel", "Tooltip", "Window", "Core" }) do
+for _, file in ipairs({ "Prices", "Characters", "Guide", "Sellers", "Recipes", "Needs", "FoodData", "Food", "Travel", "Tooltip", "Window", "Core" }) do
   assert(loadfile(file .. ".lua"))("UncleRogersCooking", ns)
 end
 print = function(...) printed[#printed + 1] = table.concat({ ... }, " ") end
@@ -260,6 +261,33 @@ do
   check("your standings are recorded", ns.db.chars["Me Test"].standings[21], 6)
   myRep, auctions[MITHRIL], auctions[13758] = {}, nil, nil
   ns.Characters.Record()
+end
+
+-- Food: asked for with these two, which give the same buff.
+do
+  local SALMON, STEAK, RAW = 13932, 13934, 13760
+  check("same buff", ns.Food.StatText(SALMON) == "+40 attack power" and ns.Food.StatText(STEAK) == "+40 attack power", true)
+  auctions[STEAK], auctions[SALMON], auctions[RAW] = { 1196, 0 }, { 300, 0 }, { 289, 1 }
+  local t = hover(STEAK)
+  check("steak: buy the salmon when nobody cooks it", has(t["Poached Sunscale Salmon"], "3s to buy"), true)
+  learned["Alt Knows-1"][18244] = true
+  t = hover(STEAK)
+  check("steak: cook the salmon", has(t["Poached Sunscale Salmon"], "2s 89c to cook (1 day old)"), true)
+  check("steak: names the cook", has(table.concat(t, "|"), "Can cook it: Alt Knows"), true)
+  check("steak: its own price", has(t["This one"], "11s 96c to buy"), true)
+  t = hover(SALMON)
+  check("salmon is the cheapest", has(table.concat(t, "|"), "cheapest for +40 attack power"), true)
+  auctions[SALMON] = nil
+  SkillUpForeverDB = { vendor = { [RAW] = 100 } }
+  check("vendor ingredient used when cheaper", ns.Food.Cost(SALMON, ns.Characters.List()).price, 100)
+  SkillUpForeverDB = nil
+  auctions[STEAK] = { 50, 0 }
+  local level = UnitLevel
+  UnitLevel = function() return 35 end
+  check("never suggests food above your level", ns.Food.Cheapest(SALMON, ns.Characters.List()).itemID, SALMON)
+  UnitLevel = level
+  auctions[STEAK], auctions[RAW], learned["Alt Knows-1"][18244] = nil, nil, nil
+  check("no prices, nobody cooks: silent", #hover(STEAK), 0)
 end
 
 local pools = { [1444] = { [1] = 107, [2] = 107 }, [1424] = { [3] = 108 } }

@@ -2,7 +2,7 @@
 ## Title: Uncle Roger's Cooking
 ## Notes: Which alts need which cooking and fishing books, recipes and fish, and who to send a recipe to. Uses Zygor, SkillUp Forever, Syndicator, QuestieDB and Auctionator.
 ## Author: icouldonlygetthisname
-## Version: 0.3.0
+## Version: 0.4.0
 ## Category: Professions
 ## OptionalDeps: ZygorGuidesViewerForever, SkillUpForever, Syndicator, QuestieDB, FishingSpots, GatherMate2, ShortestPathForever, Auctionator
 ## SavedVariables: UncleRogersCookingDB
@@ -15,6 +15,8 @@ Guide.lua
 Sellers.lua
 Recipes.lua
 Needs.lua
+FoodData.lua
+Food.lua
 Travel.lua
 Tooltip.lua
 Window.lua

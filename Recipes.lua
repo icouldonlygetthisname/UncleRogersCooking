@@ -65,7 +65,7 @@ local function skillUpKey(name)
   end
 end
 
-local function knows(c, recipeID)
+function Recipes.Knows(c, recipeID)
   local own = ns.db.chars[c.name]
   if own and own.learned and own.learned[recipeID] then return true end
   if c.you and C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(recipeID) then return true end
@@ -102,7 +102,7 @@ function Recipes.Status(c, itemID)
   if not skill then return nil end
   if t.cap then
     if skill.max >= t.cap then return Recipes.KNOWN, skill.level end
-  elseif knows(c, t.recipeID) then
+  elseif Recipes.Knows(c, t.recipeID) then
     return Recipes.KNOWN, skill.level
   end
   if skill.level < t.skill then return Recipes.LOW, skill.level end

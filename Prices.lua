@@ -84,6 +84,17 @@ function Prices.Preload()
   for itemID in pairs(LIST) do C_Item.RequestLoadItemDataByID(itemID) end
 end
 
+-- The least one of an item costs at the auction house or a vendor, and the auction price's age in
+-- days (0 for a vendor's). SkillUp Forever records what vendors charge, but not in its API.
+function Prices.Each(itemID)
+  local auction, age = Prices.Auction(itemID)
+  local seen = SkillUpForeverDB and SkillUpForeverDB.vendor
+  local vendor = ns.db.listPrices[itemID] or (type(seen) == "table" and seen[itemID]) or nil
+  if type(vendor) ~= "number" or vendor <= 0 then vendor = nil end
+  if vendor and (not auction or vendor <= auction) then return vendor, 0 end
+  if auction then return auction, age or 0 end
+end
+
 -- Bind on pickup can't be posted, so only the character who needs it can buy it.
 local function bindsOnPickup(itemID)
   return select(14, C_Item.GetItemInfo(itemID)) == Enum.ItemBind.OnAcquire
